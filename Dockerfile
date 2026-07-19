@@ -1,31 +1,14 @@
-# Multi-stage Dockerfile
-# Stage 1: Build
-FROM node:18-alpine AS builder
-
-WORKDIR /app
-
-# Bağımlılıkları kopyala
-COPY package*.json ./
-
-# Dependencies yükle
-RUN npm install --omit=dev
-
-# Kaynak kodları kopyala
-COPY src/ ./src/
-
-# Stage 2: Runtime
+# Basit tek-stage Dockerfile
 FROM node:18-alpine
 
 WORKDIR /app
 
-# Node modules'ü builder'dan kopyala
-COPY --from=builder /app/node_modules ./node_modules
+# Bağımlılıkları kopyala ve yükle
+COPY package*.json ./
+RUN npm install --omit=dev
 
 # Kaynak kodları kopyala
-COPY --from=builder /app/src ./src
-
-# Package.json kopyala
-COPY package*.json ./
+COPY src/ ./src/
 
 # Healthcheck
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

@@ -1,10 +1,12 @@
-# Azure DevOps Release Pipeline
-# Bu pipeline:
-# 1. Build artifact'ini indir
-# 2. Farklı ortamlara (Dev, Staging, Prod) deploy et
-# 3. Her ortamda onay gerektirir (Staging ve Production için)
+# Azure DevOps Release Pipeline → Azure Web App
+# Akış:
+# 1. Build pipeline'dan app-artifact indir
+# 2. Dev → Staging → Prod Web App'lerine deploy et
 
-trigger: none  # Manual trigger veya build completion trigger
+trigger: none
+
+pool:
+  name: 'aws-linux-build'
 
 resources:
   pipelines:
@@ -14,6 +16,14 @@ resources:
       branches:
       - main
 
+variables:
+  # Azure DevOps → Project Settings → Service connections
+  azureSubscription: 'azure-webapp-connection'
+  # Portal'da oluşturacağın Web App isimleri
+  webAppNameDev: 'release-artifact-demo-dev'
+  webAppNameStaging: 'release-artifact-demo-staging'
+  webAppNameProd: 'release-artifact-demo-prod'
+
 stages:
 # ==================== DEVELOPMENT ====================
 - stage: DeployToDevelopment
@@ -21,41 +31,36 @@ stages:
   condition: succeeded()
   jobs:
   - deployment: DeployDev
-    displayName: 'Deploy to Dev Environment'
+    displayName: 'Deploy to Dev Web App'
     environment: 'Development'
     strategy:
       runOnce:
         deploy:
           steps:
           - checkout: none
-          
-          - task: DownloadBuildArtifacts@0
+
+          - download: BuildPipeline
+            artifact: app-artifact
+
+          - script: |
+              echo "Artifact icerigi:"
+              ls -la $(Pipeline.Workspace)/BuildPipeline/app-artifact/
+            displayName: 'Show artifact'
+
+          - task: AzureWebApp@1
             inputs:
-              buildType: 'specific'
-              project: '$(System.TeamProject)'
-              buildVersionToDownload: 'latest'
-              artifactName: 'app-artifact'
-              downloadPath: '$(Pipeline.Workspace)'
-            displayName: 'Download artifact'
-          
+              azureSubscription: $(azureSubscription)
+              appType: webAppLinux
+              appName: $(webAppNameDev)
+              package: $(Pipeline.Workspace)/BuildPipeline/app-artifact
+              runtimeStack: 'NODE|18-lts'
+              startUpCommand: 'node index.js'
+            displayName: 'Deploy to Dev Web App'
+
           - script: |
-              echo "📦 Development Ortamına Deploy Ediliyor"
-              echo "Artifact Path: $(Pipeline.Workspace)/app-artifact"
-              echo "Environment: Development"
-              echo "Timestamp: $(date)"
-              ls -la $(Pipeline.Workspace)/app-artifact/
-            displayName: 'Display artifact contents'
-          
-          - script: |
-              echo "NODE_ENV=development" > .env
-              cat .env
-            workingDirectory: $(Pipeline.Workspace)/app-artifact
-            displayName: 'Create environment file'
-          
-          - script: |
-              echo "✅ Development ortamına başarıyla deploy edildi"
-              echo "Uygulama URL: http://localhost:3000"
-            displayName: 'Deploy complete'
+              echo "Dev deploy tamam"
+              echo "URL: https://$(webAppNameDev).azurewebsites.net"
+            displayName: 'Dev deploy info'
 
 # ==================== STAGING ====================
 - stage: DeployToStaging
@@ -64,56 +69,31 @@ stages:
   condition: succeeded()
   jobs:
   - deployment: DeployStaging
-    displayName: 'Deploy to Staging Environment'
+    displayName: 'Deploy to Staging Web App'
     environment: 'Staging'
     strategy:
       runOnce:
-        preDeployment:
-          steps:
-          - script: |
-              echo "⏳ Staging deployment öncesi kontroller yapılıyor..."
-              echo "Artifact doğrulanıyor..."
-            displayName: 'Pre-deployment validation'
-        
         deploy:
           steps:
           - checkout: none
-          
-          - task: DownloadBuildArtifacts@0
+
+          - download: BuildPipeline
+            artifact: app-artifact
+
+          - task: AzureWebApp@1
             inputs:
-              buildType: 'specific'
-              project: '$(System.TeamProject)'
-              buildVersionToDownload: 'latest'
-              artifactName: 'app-artifact'
-              downloadPath: '$(Pipeline.Workspace)'
-            displayName: 'Download artifact'
-          
+              azureSubscription: $(azureSubscription)
+              appType: webAppLinux
+              appName: $(webAppNameStaging)
+              package: $(Pipeline.Workspace)/BuildPipeline/app-artifact
+              runtimeStack: 'NODE|18-lts'
+              startUpCommand: 'node index.js'
+            displayName: 'Deploy to Staging Web App'
+
           - script: |
-              echo "📦 Staging Ortamına Deploy Ediliyor"
-              echo "Artifact Path: $(Pipeline.Workspace)/app-artifact"
-              echo "Environment: Staging"
-              ls -la $(Pipeline.Workspace)/app-artifact/
-            displayName: 'Display artifact contents'
-          
-          - script: |
-              echo "NODE_ENV=staging" > .env
-              echo "LOG_LEVEL=info" >> .env
-              cat .env
-            workingDirectory: $(Pipeline.Workspace)/app-artifact
-            displayName: 'Create environment file'
-          
-          - script: |
-              echo "✅ Staging ortamına başarıyla deploy edildi"
-              echo "Test URL: https://staging-api.example.com"
-            displayName: 'Deploy complete'
-        
-        postDeployment:
-          steps:
-          - script: |
-              echo "🧪 Staging ortamında testler çalıştırılıyor..."
-              echo "Health check yapılıyor..."
-              echo "Smoke tests tamamlandı"
-            displayName: 'Run smoke tests'
+              echo "Staging deploy tamam"
+              echo "URL: https://$(webAppNameStaging).azurewebsites.net/health"
+            displayName: 'Staging deploy info'
 
 # ==================== PRODUCTION ====================
 - stage: DeployToProduction
@@ -122,55 +102,28 @@ stages:
   condition: succeeded()
   jobs:
   - deployment: DeployProd
-    displayName: 'Deploy to Production Environment'
+    displayName: 'Deploy to Production Web App'
     environment: 'Production'
     strategy:
       runOnce:
-        preDeployment:
-          steps:
-          - script: |
-              echo "⏳ Production deployment öncesi kontroller yapılıyor..."
-              echo "Tüm testler başarılı mı kontrol ediliyor..."
-              echo "Güvenlik taraması yapılıyor..."
-            displayName: 'Pre-deployment validation'
-        
         deploy:
           steps:
           - checkout: none
-          
-          - task: DownloadBuildArtifacts@0
+
+          - download: BuildPipeline
+            artifact: app-artifact
+
+          - task: AzureWebApp@1
             inputs:
-              buildType: 'specific'
-              project: '$(System.TeamProject)'
-              buildVersionToDownload: 'latest'
-              artifactName: 'app-artifact'
-              downloadPath: '$(Pipeline.Workspace)'
-            displayName: 'Download artifact'
-          
+              azureSubscription: $(azureSubscription)
+              appType: webAppLinux
+              appName: $(webAppNameProd)
+              package: $(Pipeline.Workspace)/BuildPipeline/app-artifact
+              runtimeStack: 'NODE|18-lts'
+              startUpCommand: 'node index.js'
+            displayName: 'Deploy to Prod Web App'
+
           - script: |
-              echo "📦 Production Ortamına Deploy Ediliyor"
-              echo "⚠️  PRODUCTION ENVIRONMENT"
-              echo "Artifact Path: $(Pipeline.Workspace)/app-artifact"
-              ls -la $(Pipeline.Workspace)/app-artifact/
-            displayName: 'Display artifact contents'
-          
-          - script: |
-              echo "NODE_ENV=production" > .env
-              echo "LOG_LEVEL=warn" >> .env
-              cat .env
-            workingDirectory: $(Pipeline.Workspace)/app-artifact
-            displayName: 'Create environment file'
-          
-          - script: |
-              echo "✅ Production ortamına başarıyla deploy edildi"
-              echo "Production URL: https://api.example.com"
-              echo "Release Date: $(date)"
-            displayName: 'Deploy complete'
-        
-        postDeployment:
-          steps:
-          - script: |
-              echo "🔍 Production ortamında doğrulama yapılıyor..."
-              echo "Production sağlık kontrolü: OK"
-              echo "Tüm endpoints yanıt veriyor"
-            displayName: 'Post-deployment validation'
+              echo "Production deploy tamam"
+              echo "URL: https://$(webAppNameProd).azurewebsites.net/health"
+            displayName: 'Prod deploy info'

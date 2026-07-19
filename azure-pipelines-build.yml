@@ -16,7 +16,7 @@ trigger:
     - package.json
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: 'aws-linux-build'
 
 variables:
   buildConfiguration: 'Release'

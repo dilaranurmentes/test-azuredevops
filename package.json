@@ -4,7 +4,8 @@
   "description": "Azure DevOps Release Artifact Demo Project",
   "main": "index.js",
   "scripts": {
-    "start": "node src/index.js",
+    "start": "node index.js",
+    "start:local": "node src/index.js",
     "build": "echo 'Building application...' && npm run test",
     "test": "echo 'Running tests...'",
     "package": "mkdir -p dist && cp -r src/* dist/ && cp package.json dist/"

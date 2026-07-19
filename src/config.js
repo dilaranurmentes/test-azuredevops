@@ -3,7 +3,7 @@
 
 const env = process.env.NODE_ENV || 'development';
 
-const config = {
+const defaults = {
   development: {
     environment: 'Development',
     port: 3000,
@@ -13,7 +13,7 @@ const config = {
   },
   staging: {
     environment: 'Staging',
-    port: 3001,
+    port: 3000,
     database: 'staging-db:5432/app_staging',
     logLevel: 'info',
     apiUrl: 'https://staging-api.example.com'
@@ -27,4 +27,10 @@ const config = {
   }
 };
 
-module.exports = config[env] || config.development;
+const selected = defaults[env] || defaults.development;
+
+// Azure App Service PORT'u process.env.PORT ile verir
+module.exports = {
+  ...selected,
+  port: Number(process.env.PORT) || selected.port
+};

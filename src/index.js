@@ -1,33 +1,38 @@
-// Ana uygulama dosyası
-const app = require('./app');
+const http = require('http');
+const Application = require('./app');
 const config = require('./config');
 
-// Sunucuyu başlat
-const PORT = config.port;
-const ENV = config.environment;
+const app = new Application();
+app.start();
 
-console.log(`🚀 Uygulama başlatılıyor...`);
-console.log(`📍 Ortam: ${ENV}`);
-console.log(`🔌 Port: ${PORT}`);
-console.log(`⏰ Zaman: ${new Date().toISOString()}`);
+// Azure App Service PORT verir; yoksa config.port
+const PORT = process.env.PORT || config.port;
 
-// Simüle edilmiş sunucu
-const server = {
-  listen: (port) => {
-    console.log(`✅ Sunucu ${port} portunda dinleniyor`);
-  },
-  close: () => {
-    console.log(`🛑 Sunucu kapatılıyor`);
+const server = http.createServer((req, res) => {
+  if (req.url === '/health' || req.url === '/') {
+    const body = JSON.stringify(app.healthCheck(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(body);
+    return;
   }
-};
 
-server.listen(PORT);
+  if (req.url === '/info') {
+    const body = JSON.stringify(app.getInfo(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(body);
+    return;
+  }
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM sinyali alındı, sunucu kapatılıyor...');
-  server.close();
-  process.exit(0);
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'Not found' }));
 });
 
-module.exports = server;
+server.listen(PORT, () => {
+  console.log(`Sunucu ${PORT} portunda dinleniyor`);
+  console.log(`Ortam: ${config.environment}`);
+});
+
+process.on('SIGTERM', () => {
+  console.log('SIGTERM alindi, kapatiliyor...');
+  server.close(() => process.exit(0));
+});

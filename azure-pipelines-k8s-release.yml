@@ -3,6 +3,9 @@
 
 trigger: none
 
+pool:
+  name: 'aws-linux-build'
+
 resources:
   pipelines:
   - pipeline: BuildPipeline

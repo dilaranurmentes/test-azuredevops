@@ -1,0 +1,84 @@
+# Azure DevOps Build Pipeline
+# Bu pipeline:
+# 1. Kodu derler
+# 2. Testleri çalıştırır
+# 3. Artifact oluşturur
+# 4. Artifact'i yayınlar
+
+trigger:
+  branches:
+    include:
+    - main
+    - develop
+  paths:
+    include:
+    - src/**
+    - package.json
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  artifactName: 'app-artifact'
+  nodeVersion: '18.x'
+
+stages:
+- stage: Build
+  displayName: 'Build and Package'
+  jobs:
+  - job: BuildJob
+    displayName: 'Build Application'
+    steps:
+    # 1. Node.js versiyonunu ayarla
+    - task: NodeTool@0
+      inputs:
+        versionSpec: $(nodeVersion)
+      displayName: 'Use Node.js $(nodeVersion)'
+
+    # 2. Bağımlılıkları yükle
+    - script: npm install
+      displayName: 'npm install'
+
+    # 3. Build
+    - script: npm run build
+      displayName: 'npm build'
+      env:
+        NODE_ENV: production
+
+    # 4. Testleri çalıştır
+    - script: npm run test
+      displayName: 'npm test'
+
+    # 5. Artifact'i hazırla
+    - script: npm run package
+      displayName: 'Package application'
+
+    # 6. Artifact'i yayınla
+    - task: PublishBuildArtifacts@1
+      inputs:
+        pathToPublish: 'dist'
+        artifactName: $(artifactName)
+        publishLocation: 'Container'
+      displayName: 'Publish build artifact'
+
+    # 7. Build numarasını logla
+    - script: |
+        echo "Build ID: $(Build.BuildId)"
+        echo "Build Number: $(Build.BuildNumber)"
+        echo "Source Branch: $(Build.SourceBranch)"
+        echo "Artifact Name: $(artifactName)"
+      displayName: 'Log build information'
+
+- stage: PublishArtifact
+  displayName: 'Publish Artifact'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: PublishJob
+    displayName: 'Publish to Artifact Repository'
+    steps:
+    - script: |
+        echo "Artifact published successfully"
+        echo "Build ID: $(Build.BuildId)"
+      displayName: 'Confirm artifact publication'

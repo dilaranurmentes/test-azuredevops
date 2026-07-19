@@ -22,7 +22,7 @@ variables:
   buildConfiguration: 'Release'
   artifactName: 'app-artifact'
   nodeVersion: '18.x'
-  dockerRegistry: 'YOUR_REGISTRY'  # docker.io veya ACR URL
+  dockerRegistry: 'docker.io/dilaramnts'  # Docker Hub username
   imageName: 'release-artifact-demo'
   imageTag: '$(Build.BuildNumber)'
 

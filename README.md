@@ -1,75 +1,31 @@
 # Azure DevOps Release Artifact Demo
 
-Bu proje, Azure DevOps'te **release artifact** mantığını öğrenmek için oluşturulmuş temel bir demoproje.
+Bu proje, Azure DevOps'te **build artifact → release → Azure Web App** akışını öğrenmek için.
 
-## Artifact Nedir?
+## Akış
 
-**Artifact**, bir build işleminin çıktısıdır. Örneğin:
-- Derlenmiş kod
-- Paketlenmiş uygulama
-- Konfigürasyon dosyaları
-- Docker imajı
-- Binary dosyalar
+1. **Build** (`azure-pipelines-build.yml`) → `app-artifact` üretir  
+2. **Release** (`azure-pipelines-release.yml`) → artifact'i Dev / Staging / Prod Web App'e deploy eder
 
-## Pipeline Akışı
-
-### 1. Build Pipeline (azure-pipelines-build.yml)
-- Kod derlenir
-- Testler çalıştırılır
-- Artifact oluşturulur ve yayınlanır
-
-### 2. Release Pipeline (azure-pipelines-release.yml)
-- Build pipelineinden artifact indirilir
-- Test/Staging/Production ortamlarına deploy edilir
-
-## Proje Yapısı
+## Proje yapısı
 
 ```
 release-artifact-demo/
-├── src/                           # Kaynak kodlar
-│   ├── index.js
-│   ├── config.js
-│   └── app.js
-├── azure-pipelines-build.yml      # Build pipeline
-├── azure-pipelines-release.yml    # Release pipeline
+├── src/
+├── azure-pipelines-build.yml
+├── azure-pipelines-release.yml
+├── ARTIFACT_GUIDE.md
 ├── package.json
 └── README.md
 ```
 
-## Temel Kavramlar
+## Yerel test
 
-### 1. **Build Artifact**
-Build sırasında oluşturulan ve depolanacak çıktılardır.
-
-### 2. **Artifact Repository**
-Artifactlerin depolandığı yerdir (Azure Artifacts, Docker Registry, vb).
-
-### 3. **Release Stages**
-- Development
-- Staging
-- Production
-
-### 4. **Deployment Triggers**
-Build tamamlandığında otomatik olarak release başlatılır.
-
-## Nasıl Kullanılır?
-
-### Yerel Olarak Test Etme
 ```bash
 npm install
 npm run build
 npm run package
-npm start
+npm run start:local
 ```
 
-### Azure DevOps'e Push Etme
-1. Azure DevOps'te yeni proje oluştur
-2. Repo klonla
-3. Kodları push et
-4. Pipeline'ları setup et
-
-## Pipeline Dosyaları
-
-Detaylı açıklama için bkz:
-- `azure-pipelines-build.yml` - Build adımları
-- `azure-pipelines-release.yml` - Release adımları
+Detaylı artifact anlatımı: `ARTIFACT_GUIDE.md`

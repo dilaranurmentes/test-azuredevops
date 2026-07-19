@@ -22,6 +22,9 @@ variables:
   buildConfiguration: 'Release'
   artifactName: 'app-artifact'
   nodeVersion: '18.x'
+  dockerRegistry: 'YOUR_REGISTRY'  # docker.io veya ACR URL
+  imageName: 'release-artifact-demo'
+  imageTag: '$(Build.BuildNumber)'
 
 stages:
 - stage: Build
@@ -61,6 +64,18 @@ stages:
         artifactName: $(artifactName)
         publishLocation: 'Container'
       displayName: 'Publish build artifact'
+
+    # 6.5 Docker image oluştur ve yayınla
+    - task: Docker@2
+      inputs:
+        command: buildAndPush
+        repository: $(dockerRegistry)/$(imageName)
+        dockerfile: Dockerfile
+        containerRegistry: 'docker-registry-connection'  # Azure'da configure edilecek
+        tags: |
+          $(imageTag)
+          latest
+      displayName: 'Build and push Docker image'
 
     # 7. Build numarasını logla
     - script: |
